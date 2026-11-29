@@ -1,0 +1,9 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["reply", "support_state"],
+  "properties": {
+    "reply": {"type": "string"},
+    "support_state": {"type": "string"}
+  }
+}
