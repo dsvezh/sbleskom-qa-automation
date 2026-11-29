@@ -248,6 +248,7 @@
         "first_current_location": {"type": ["string", "null"]},
         "first_referer": {"type": ["string", "null"]},
         "fulfillment_status": {"type": "string"},
+        "gift_card_codes": {"type": "null"},
         "horeca_table_permalink": {"type": "null"},
         "id": {"type": "null"},
         "items": {

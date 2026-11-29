@@ -46,7 +46,7 @@ class CartApiTest {
 
     @Test
     @Story("Добавление товара в корзину")
-    @DisplayName("POST добавляет выбранный вариант товара в корзину")
+    @DisplayName("PATCH добавляет выбранный вариант товара в корзину")
     @Owner("d.svezhov")
     @Severity(CRITICAL)
     void itemShouldBeAddedToCart() {

@@ -8,18 +8,20 @@ import ru.sbleskom.api.models.cart.AddToCartRequestModel;
 import ru.sbleskom.api.models.cart.CartResponseModel;
 
 import java.net.URI;
+import java.util.Map;
 
 import static io.restassured.RestAssured.given;
-import static io.restassured.http.ContentType.URLENC;
 import static ru.sbleskom.api.specs.BaseSpec.BASE_URI;
+import static ru.sbleskom.api.specs.cart.CartSpec.SUCCESSFUL_CART_PATCH_RESPONSE;
 import static ru.sbleskom.api.specs.cart.CartSpec.SUCCESSFUL_CART_RESPONSE;
 import static ru.sbleskom.api.specs.cart.CartSpec.cartMutationRequestSpec;
+import static ru.sbleskom.api.specs.cart.CartSpec.cartPatchRequestSpec;
 import static ru.sbleskom.api.specs.cart.CartSpec.cartRequestSpec;
 
 public class CartApi {
 
     private static final String CART_PATH = "/cart_items";
-    private static final String CART_JSON_PATH = CART_PATH + ".json";
+    private static final String FRONT_CART_PATH = "/front_api/cart.json";
     private static final String CSRF_COOKIE = "x_csrf_token";
 
     private final CookieFilter cookies = new CookieFilter();
@@ -51,17 +53,22 @@ public class CartApi {
                 .as(CartResponseModel.class);
     }
 
-    @Step("Добавление товара в корзину POST /cart_items.json")
+    @Step("Добавление товара в корзину PATCH /front_api/cart.json")
     public CartResponseModel addItem(AddToCartRequestModel item) {
-        return given(cartMutationRequestSpec(cookies, requireCsrfToken(), origin, origin + CART_PATH))
+        Map<String, Object> body = Map.of(
+                "lang", "",
+                "_method", "patch",
+                "variant_ids", Map.of(Long.toString(item.variantId()), item.quantity()),
+                "accessoriable_variant_ids", Map.of(),
+                "order_line_comments", Map.of());
+
+        return given(cartPatchRequestSpec(cookies, origin, origin + "/collection/all"))
                 .filter(captureCsrfToken)
-                .contentType(URLENC)
-                .formParam("variant_ids[" + item.variantId() + "]", item.quantity())
-                .formParam("lang", "")
+                .body(body)
                 .when()
-                .post(CART_JSON_PATH)
+                .patch(FRONT_CART_PATH)
                 .then()
-                .spec(SUCCESSFUL_CART_RESPONSE)
+                .spec(SUCCESSFUL_CART_PATCH_RESPONSE)
                 .extract()
                 .as(CartResponseModel.class);
     }
