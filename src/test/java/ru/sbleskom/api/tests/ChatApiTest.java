@@ -2,6 +2,9 @@ package ru.sbleskom.api.tests;
 
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
+import io.qameta.allure.Owner;
+import io.qameta.allure.Severity;
+import io.qameta.allure.Story;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -12,6 +15,7 @@ import ru.sbleskom.api.models.chat.ChatResponseModel;
 import java.util.UUID;
 
 import static io.qameta.allure.Allure.step;
+import static io.qameta.allure.SeverityLevel.CRITICAL;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -23,7 +27,10 @@ class ChatApiTest {
     private final ApiClient api = new ApiClient();
 
     @Test
+    @Story("Отправка сообщения в чат")
     @DisplayName("Бот отвечает на сообщение «Добрый день!»")
+    @Owner("d.svezhov")
+    @Severity(CRITICAL)
     void botShouldReplyToGreeting() {
         String greeting = "Добрый день!";
         ChatRequestModel request = new ChatRequestModel(greeting, greeting, UUID.randomUUID(), UUID.randomUUID());
