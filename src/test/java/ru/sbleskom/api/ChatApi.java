@@ -20,4 +20,13 @@ public class ChatApi {
                 .extract()
                 .as(ChatResponseModel.class);
     }
+
+    @Step("Получить HTTP-статус POST /website-chat")
+    public int sendMessageForStatus(ChatRequestModel request) {
+        return given(CHAT_REQUEST_SPEC)
+                .body(request)
+                .when()
+                .post("/website-chat")
+                .statusCode();
+    }
 }
