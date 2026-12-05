@@ -23,8 +23,8 @@
         },
         "back_office_name": {"type": "string"},
         "id": {"type": "integer"},
-        "max_count": {"type": "integer"},
-        "min_count": {"type": "integer"},
+        "max_count": {"type": ["integer", "null"]},
+        "min_count": {"type": ["integer", "null"]},
         "name": {"type": "string"},
         "permalink": {"type": "string"}
       }
