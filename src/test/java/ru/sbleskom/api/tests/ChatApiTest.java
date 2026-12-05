@@ -18,6 +18,7 @@ import java.util.UUID;
 
 import static io.qameta.allure.Allure.step;
 import static io.qameta.allure.SeverityLevel.CRITICAL;
+import static io.qameta.allure.SeverityLevel.NORMAL;
 import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,6 +50,7 @@ class ChatApiTest {
     @Story("Отправка сообщения в чат")
     @DisplayName("Чат возвращает HTTP 400 для пустого сообщения или одного пробела")
     @Owner("d.svezhov")
+    @Severity(NORMAL)
     void shouldRejectBlankMessage(String message) {
         ChatRequestModel request = new ChatRequestModel(message, "Добрый день!", UUID.randomUUID(), UUID.randomUUID());
 
