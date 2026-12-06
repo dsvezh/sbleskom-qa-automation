@@ -5,8 +5,10 @@ import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
 import io.qameta.allure.Severity;
 import io.qameta.allure.Story;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -21,7 +23,9 @@ import java.util.Set;
 
 import static io.qameta.allure.Allure.step;
 import static io.qameta.allure.SeverityLevel.CRITICAL;
+import static io.qameta.allure.SeverityLevel.NORMAL;
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -89,5 +93,19 @@ class CatalogApiTest {
 
             assertTrue(errors.isEmpty(), () -> String.join("\n", errors));
         });
+    }
+
+    @Test
+    @Story("Получение товаров из каталога")
+    @DisplayName("GET возвращает 404 для несуществующей коллекции")
+    @Owner("d.svezhov")
+    @Severity(NORMAL)
+    void unknownCollectionShouldReturnNotFound() {
+        String collectionHandle = "qa-missing-collection";
+        Response response = step("Запросить несуществующую коллекцию «" + collectionHandle + "»",
+                () -> api.catalog.requestCollection(collectionHandle));
+
+        step("Проверить, что API вернуло HTTP 404", () ->
+                assertEquals(404, response.statusCode(), "Код ответа для несуществующей коллекции"));
     }
 }

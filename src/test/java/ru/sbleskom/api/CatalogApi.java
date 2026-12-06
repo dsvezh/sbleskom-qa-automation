@@ -1,6 +1,7 @@
 package ru.sbleskom.api;
 
 import io.qameta.allure.Step;
+import io.restassured.response.Response;
 import ru.sbleskom.api.models.catalog.CollectionResponseModel;
 
 import static io.restassured.RestAssured.given;
@@ -11,13 +12,17 @@ public class CatalogApi {
 
     @Step("Получение коллекции GET /collection/{slug}.json")
     public CollectionResponseModel getCollection(String slug) {
-        return given(CATALOG_REQUEST_SPEC)
-                .pathParam("slug", slug)
-                .when()
-                .get("/collection/{slug}.json")
+        return requestCollection(slug)
                 .then()
                 .spec(SUCCESSFUL_COLLECTION_RESPONSE)
                 .extract()
                 .as(CollectionResponseModel.class);
+    }
+
+    public Response requestCollection(String slug) {
+        return given(CATALOG_REQUEST_SPEC)
+                .pathParam("slug", slug)
+                .when()
+                .get("/collection/{slug}.json");
     }
 }
