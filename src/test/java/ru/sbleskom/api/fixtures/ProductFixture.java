@@ -5,6 +5,8 @@ import ru.sbleskom.api.models.catalog.CollectionResponseModel;
 import ru.sbleskom.api.models.catalog.ProductModel;
 import ru.sbleskom.api.models.catalog.ProductVariantModel;
 
+import java.util.function.Predicate;
+
 public class ProductFixture {
     private final CatalogApi catalogApi;
 
@@ -13,6 +15,10 @@ public class ProductFixture {
     }
 
     public AvailableVariant findAvailableVariant(String collectionSlug) {
+        return findAvailableVariant(collectionSlug, variant -> true);
+    }
+
+    public AvailableVariant findAvailableVariant(String collectionSlug, Predicate<ProductVariantModel> condition) {
         CollectionResponseModel collection = catalogApi.getCollection(collectionSlug);
 
         return collection.products().stream()
@@ -20,6 +26,7 @@ public class ProductFixture {
                 .flatMap(product -> product.variants().stream()
                         .filter(ProductVariantModel::available)
                         .filter(variant -> variant.quantity() != null && variant.quantity() > 0)
+                        .filter(condition)
                         .map(variant -> new AvailableVariant(product.title(), variant)))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException(

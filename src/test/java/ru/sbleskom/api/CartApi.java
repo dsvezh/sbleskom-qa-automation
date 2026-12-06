@@ -55,6 +55,14 @@ public class CartApi {
 
     @Step("Добавление товара в корзину PATCH /front_api/cart.json")
     public CartResponseModel addItem(AddToCartRequestModel item) {
+        return requestAddItem(item)
+                .then()
+                .spec(SUCCESSFUL_CART_PATCH_RESPONSE)
+                .extract()
+                .as(CartResponseModel.class);
+    }
+
+    public Response requestAddItem(AddToCartRequestModel item) {
         Map<String, Object> body = Map.of(
                 "lang", "",
                 "_method", "patch",
@@ -66,24 +74,24 @@ public class CartApi {
                 .filter(captureCsrfToken)
                 .body(body)
                 .when()
-                .patch(FRONT_CART_PATH)
-                .then()
-                .spec(SUCCESSFUL_CART_PATCH_RESPONSE)
-                .extract()
-                .as(CartResponseModel.class);
+                .patch(FRONT_CART_PATH);
     }
 
     @Step("Удаление товара из корзины DELETE /cart_items/{variantId}.json")
     public CartResponseModel deleteItem(long variantId) {
-        return given(cartMutationRequestSpec(cookies, requireCsrfToken(), origin, origin + CART_PATH))
-                .filter(captureCsrfToken)
-                .pathParam("variantId", variantId)
-                .when()
-                .delete(CART_PATH + "/{variantId}.json")
+        return requestDeleteItem(variantId)
                 .then()
                 .spec(SUCCESSFUL_CART_RESPONSE)
                 .extract()
                 .as(CartResponseModel.class);
+    }
+
+    public Response requestDeleteItem(long variantId) {
+        return given(cartMutationRequestSpec(cookies, requireCsrfToken(), origin, origin + CART_PATH))
+                .filter(captureCsrfToken)
+                .pathParam("variantId", variantId)
+                .when()
+                .delete(CART_PATH + "/{variantId}.json");
     }
 
     private String requireCsrfToken() {

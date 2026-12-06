@@ -5,6 +5,7 @@ import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
 import io.qameta.allure.Severity;
 import io.qameta.allure.Story;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import ru.sbleskom.api.models.catalog.ProductVariantModel;
 
 import static io.qameta.allure.Allure.step;
 import static io.qameta.allure.SeverityLevel.CRITICAL;
+import static java.net.HttpURLConnection.HTTP_OK;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Tag("api")
 @DisplayName("API корзины")
 class CartApiTest {
+    private static final long NONEXISTENT_VARIANT_ID = Long.MAX_VALUE;
+
     private final ApiClient api = new ApiClient();
     private final ProductFixture products = new ProductFixture(api.catalog);
 
@@ -153,6 +157,82 @@ class CartApiTest {
                 assertAll(
                         () -> assertEquals(0, afterDeletion.itemsCount(), "Счётчик позиций после повторного GET"),
                         () -> assertTrue(afterDeletion.items().isEmpty(), "Удалённый вариант остался в корзине"));
+            });
+        }
+    }
+
+    @Test
+    @Story("Добавление товара в корзину")
+    @DisplayName("PATCH с несуществующим ID варианта не меняет корзину")
+    @Owner("d.svezhov")
+    @Severity(CRITICAL)
+    void cartShouldNotChangeWhenAddingNonexistentVariant() {
+        long variantId = step("Подобрать доступный вариант товара в каталоге",
+                () -> products.findAvailableVariant("all").variant().id());
+
+        try (CartFixture fixture = step("Открыть новую гостевую корзину", () -> new CartFixture(api.cart))) {
+            CartResponseModel before = step("Добавить одну единицу товара и проверить исходное состояние корзины", () -> {
+                api.cart.addItem(new AddToCartRequestModel(variantId, 1));
+                CartResponseModel cart = api.cart.getCartV2();
+                assertEquals(1, cart.items().size(), "В исходной корзине должна быть одна позиция");
+                CartItemModel item = cart.items().get(0);
+                assertAll(
+                        () -> assertEquals(1, cart.itemsCount(), "Счётчик позиций исходной корзины"),
+                        () -> assertEquals(variantId, item.variantId(), "ID добавленного варианта"),
+                        () -> assertEquals(1, item.quantity(), "Исходное количество товара"));
+                return cart;
+            });
+
+            Response response = step("Отправить PATCH с несуществующим ID варианта",
+                    () -> api.cart.requestAddItem(new AddToCartRequestModel(NONEXISTENT_VARIANT_ID, 1)));
+
+            CartResponseModel after = step("Повторно получить корзину в той же гостевой сессии", api.cart::getCartV2);
+            step("Проверить ответ операции и состояние корзины", () -> {
+                assertAll(
+                        () -> assertEquals(HTTP_OK, response.statusCode(), "HTTP-статус PATCH"),
+                        () -> assertEquals(before.itemsCount(), after.itemsCount(), "Счётчик позиций изменился"),
+                        () -> assertEquals(before.items(), after.items(), "Состав или количество товаров изменились"),
+                        () -> assertEquals(0, before.totalPrice().compareTo(after.totalPrice()),
+                                "Итоговая сумма корзины изменилась"));
+            });
+        }
+    }
+
+    @Test
+    @Story("Удаление товара из корзины")
+    @DisplayName("DELETE варианта, которого нет в корзине, сохраняет добавленный товар")
+    @Owner("d.svezhov")
+    @Severity(CRITICAL)
+    void cartShouldNotChangeWhenDeletingAbsentVariant() {
+        long variantId = step("Подобрать доступный вариант товара для корзины",
+                () -> products.findAvailableVariant("all").variant().id());
+        long absentVariantId = step("Подобрать другой доступный вариант из каталога",
+                () -> products.findAvailableVariant("all", variant -> variant.id() != variantId).variant().id());
+
+        try (CartFixture fixture = step("Открыть новую гостевую корзину", () -> new CartFixture(api.cart))) {
+            CartResponseModel before = step("Добавить одну единицу товара и проверить исходное состояние корзины", () -> {
+                api.cart.addItem(new AddToCartRequestModel(variantId, 1));
+                CartResponseModel cart = api.cart.getCartV2();
+                assertEquals(1, cart.items().size(), "В исходной корзине должна быть одна позиция");
+                CartItemModel item = cart.items().get(0);
+                assertAll(
+                        () -> assertEquals(1, cart.itemsCount(), "Счётчик позиций исходной корзины"),
+                        () -> assertEquals(variantId, item.variantId(), "ID добавленного варианта"),
+                        () -> assertEquals(1, item.quantity(), "Исходное количество товара"));
+                return cart;
+            });
+
+            Response response = step("Удалить вариант, которого нет в корзине",
+                    () -> api.cart.requestDeleteItem(absentVariantId));
+
+            CartResponseModel after = step("Повторно получить корзину в той же гостевой сессии", api.cart::getCartV2);
+            step("Проверить ответ операции и состояние корзины", () -> {
+                assertAll(
+                        () -> assertEquals(HTTP_OK, response.statusCode(), "HTTP-статус DELETE"),
+                        () -> assertEquals(before.itemsCount(), after.itemsCount(), "Счётчик позиций изменился"),
+                        () -> assertEquals(before.items(), after.items(), "Состав или количество товаров изменились"),
+                        () -> assertEquals(0, before.totalPrice().compareTo(after.totalPrice()),
+                                "Итоговая сумма корзины изменилась"));
             });
         }
     }
