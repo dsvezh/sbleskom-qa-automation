@@ -16,6 +16,7 @@ import ru.sbleskom.api.models.catalog.ProductVariantModel;
 import ru.sbleskom.web.helpers.SessionHelper;
 import ru.sbleskom.web.pages.CartPage;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static io.qameta.allure.Allure.step;
@@ -39,7 +40,7 @@ public class CartPageTest extends TestBase {
         ProductFixture.AvailableVariant selection = step("Подобрать товар в наличии",
                 () -> products.findAvailableVariant("all"));
         ProductVariantModel variant = selection.variant();
-        String expectedPrice = variant.price().stripTrailingZeros().toPlainString() + " руб";
+        String expectedPrice = formatPrice(variant.price());
 
         try (CartFixture fixture = new CartFixture(api.cart)) {
             api.cart.addItem(new AddToCartRequestModel(variant.id(), 1));
@@ -77,10 +78,44 @@ public class CartPageTest extends TestBase {
                     .shouldHavePaidItemCount(2);
             for (var selection : selections) {
                 ProductVariantModel variant = selection.variant();
-                String expectedPrice = variant.price().stripTrailingZeros().toPlainString() + " руб";
+                String expectedPrice = formatPrice(variant.price());
                 cartPage.shouldHaveProductInCart(String.valueOf(variant.productId()), selection.productTitle(), 1)
                         .shouldHaveVariantTotal(variant.id(), expectedPrice);
             }
         }
+    }
+
+    @Test
+    @Story("Изменение количества товара в корзине")
+    @DisplayName("При увеличении количества с одной до двух единиц пересчитываются сумма позиции и итог корзины")
+    @Owner("d.svezhov")
+    @Severity(CRITICAL)
+    void productQuantityShouldIncrease() {
+        ProductVariantModel variant = step("Подобрать товар с остатком не менее двух единиц",
+                () -> products.findAvailableVariant("all", item -> item.quantity() >= 2 && item.price().signum() > 0)
+                        .variant());
+        String unitPrice = formatPrice(variant.price());
+        String expectedTotal = formatPrice(variant.price().multiply(BigDecimal.valueOf(2)));
+
+        try (CartFixture fixture = new CartFixture(api.cart)) {
+            api.cart.addItem(new AddToCartRequestModel(variant.id(), 1));
+            step("Передать гостевую сессию в браузер", () -> SessionHelper.transferToBrowser(api.cart.cookies));
+
+            cartPage.openCartPage()
+                    .shouldHaveCartOpened("Корзина")
+                    .shouldHaveVariantQuantity(variant.id(), 1)
+                    .shouldHaveVariantTotal(variant.id(), unitPrice)
+                    .shouldHaveCartTotal(unitPrice);
+
+            cartPage.increaseQuantity(variant.id())
+                    .shouldHaveVariantQuantity(variant.id(), 2)
+                    .shouldHaveVariantTotal(variant.id(), expectedTotal)
+                    .shouldHaveCartTotal(expectedTotal)
+                    .shouldHavePaidItemCount(1);
+        }
+    }
+
+    private static String formatPrice(BigDecimal price) {
+        return price.stripTrailingZeros().toPlainString() + " руб";
     }
 }

@@ -23,6 +23,8 @@ public class CartPage {
     private final ElementsCollection cartItems = $$(".cart-item[data-item-id]");
     private final String itemTitle = ".item-title";
     private final String itemQuantity = ".product-qtt__qtt";
+    private final String increaseButton = "[data-quantity-change='1']";
+    private final SelenideElement cartTotal = $("[data-cart-total-price]");
     private final String itemTotal = "[data-cart-item-total-price]";
     private final ElementsCollection paidItems = cartItems.filterBy(match("положительная сумма позиции",
             item -> $(item).$(itemTotal).getText().matches("[1-9][0-9]* руб")));
@@ -55,11 +57,31 @@ public class CartPage {
         return this;
     }
 
+    private SelenideElement variantItem(long variantId) {
+        return cartItems.findBy(attribute("data-item-id", String.valueOf(variantId)));
+    }
+
+    @Step("Увеличить количество варианта {variantId} на одну единицу")
+    public CartPage increaseQuantity(long variantId) {
+        variantItem(variantId).$(increaseButton).click();
+        return this;
+    }
+
+    @Step("Проверить количество варианта {variantId}: {expectedQuantity}")
+    public CartPage shouldHaveVariantQuantity(long variantId, int expectedQuantity) {
+        variantItem(variantId).$(itemQuantity).shouldBe(visible).shouldHave(value(String.valueOf(expectedQuantity)));
+        return this;
+    }
+
     @Step("Проверить сумму позиции для варианта {variantId}: {expectedTotal}")
     public CartPage shouldHaveVariantTotal(long variantId, String expectedTotal) {
-        cartItems.findBy(attribute("data-item-id", String.valueOf(variantId)))
-                .shouldBe(visible)
-                .$(itemTotal).shouldBe(visible).shouldHave(exactText(expectedTotal));
+        variantItem(variantId).shouldBe(visible).$(itemTotal).shouldBe(visible).shouldHave(exactText(expectedTotal));
+        return this;
+    }
+
+    @Step("Проверить итоговую стоимость корзины: {expectedTotal}")
+    public CartPage shouldHaveCartTotal(String expectedTotal) {
+        cartTotal.shouldBe(visible).shouldHave(exactText(expectedTotal));
         return this;
     }
 }
