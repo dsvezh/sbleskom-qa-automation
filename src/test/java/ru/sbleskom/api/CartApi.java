@@ -24,7 +24,7 @@ public class CartApi {
     private static final String FRONT_CART_PATH = "/front_api/cart.json";
     private static final String CSRF_COOKIE = "x_csrf_token";
 
-    private final CookieFilter cookies = new CookieFilter();
+    public final CookieFilter cookies = new CookieFilter();
     private final String origin;
     private String csrfToken;
     private final Filter captureCsrfToken = (request, responseSpec, context) -> {
