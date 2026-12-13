@@ -9,6 +9,7 @@ import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.Condition.attribute;
 import static com.codeborne.selenide.Condition.exactOwnText;
 import static com.codeborne.selenide.Condition.exactText;
+import static com.codeborne.selenide.Condition.match;
 import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
@@ -23,6 +24,8 @@ public class CartPage {
     private final String itemTitle = ".item-title";
     private final String itemQuantity = ".product-qtt__qtt";
     private final String itemTotal = "[data-cart-item-total-price]";
+    private final ElementsCollection paidItems = cartItems.filterBy(match("положительная сумма позиции",
+            item -> $(item).$(itemTotal).getText().matches("[1-9][0-9]* руб")));
 
     @Step("Открыть корзину")
     public CartPage openCartPage() {
@@ -37,11 +40,15 @@ public class CartPage {
         return this;
     }
 
-    @Step("Проверить товар в корзине: {expectedTitle}, количество {expectedQuantity}, число позиций {expectedCartSize}")
-    public CartPage shouldHaveProductInCart(String expectedProductId, String expectedTitle,
-                                           int expectedQuantity, int expectedCartSize) {
-        SelenideElement cartItem = cartItems.shouldHave(size(expectedCartSize))
-                .findBy(attribute("data-product-id", expectedProductId));
+    @Step("Проверить число платных позиций в корзине: {expectedCount}")
+    public CartPage shouldHavePaidItemCount(int expectedCount) {
+        paidItems.shouldHave(size(expectedCount));
+        return this;
+    }
+
+    @Step("Проверить товар в корзине: {expectedTitle}, количество {expectedQuantity}")
+    public CartPage shouldHaveProductInCart(String expectedProductId, String expectedTitle, int expectedQuantity) {
+        SelenideElement cartItem = paidItems.findBy(attribute("data-product-id", expectedProductId));
         cartItem.shouldBe(visible);
         cartItem.$(itemTitle).shouldBe(visible).shouldHave(exactOwnText(expectedTitle));
         cartItem.$(itemQuantity).shouldBe(visible).shouldHave(value(String.valueOf(expectedQuantity)));

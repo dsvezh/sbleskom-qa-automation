@@ -36,7 +36,8 @@ public class CatalogPageTest extends TestBase {
 
         catalogPage.addFirstProductToCart()
                 .shouldHaveCartOpened("Корзина")
-                .shouldHaveProductInCart(expectedProductId, expectedTitle, 1, 1);
+                .shouldHavePaidItemCount(1)
+                .shouldHaveProductInCart(expectedProductId, expectedTitle, 1);
     }
 
     @Test

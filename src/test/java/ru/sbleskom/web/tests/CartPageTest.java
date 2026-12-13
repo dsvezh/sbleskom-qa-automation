@@ -16,6 +16,8 @@ import ru.sbleskom.api.models.catalog.ProductVariantModel;
 import ru.sbleskom.web.helpers.SessionHelper;
 import ru.sbleskom.web.pages.CartPage;
 
+import java.util.List;
+
 import static io.qameta.allure.Allure.step;
 import static io.qameta.allure.SeverityLevel.CRITICAL;
 
@@ -45,8 +47,40 @@ public class CartPageTest extends TestBase {
 
             cartPage.openCartPage()
                     .shouldHaveCartOpened("Корзина")
-                    .shouldHaveProductInCart(String.valueOf(variant.productId()), selection.productTitle(), 1, 1)
+                    .shouldHavePaidItemCount(1)
+                    .shouldHaveProductInCart(String.valueOf(variant.productId()), selection.productTitle(), 1)
                     .shouldHaveVariantTotal(variant.id(), expectedPrice);
+        }
+    }
+
+    @Test
+    @Story("Отображение товаров в корзине")
+    @DisplayName("Корзина показывает два разных товара с верными названиями, вариантами, ценами и количеством")
+    @Owner("d.svezhov")
+    @Severity(CRITICAL)
+    void cartShouldDisplayMultipleProducts() {
+        List<ProductFixture.AvailableVariant> selections = step("Подобрать два разных товара в наличии", () -> {
+            var first = products.findAvailableVariant("all");
+            var second = products.findAvailableVariant("all",
+                    variant -> variant.productId() != first.variant().productId());
+            return List.of(first, second);
+        });
+
+        try (CartFixture fixture = new CartFixture(api.cart)) {
+            for (var selection : selections) {
+                api.cart.addItem(new AddToCartRequestModel(selection.variant().id(), 1));
+            }
+            step("Передать гостевую сессию в браузер", () -> SessionHelper.transferToBrowser(api.cart.cookies));
+
+            cartPage.openCartPage()
+                    .shouldHaveCartOpened("Корзина")
+                    .shouldHavePaidItemCount(2);
+            for (var selection : selections) {
+                ProductVariantModel variant = selection.variant();
+                String expectedPrice = variant.price().stripTrailingZeros().toPlainString() + " руб";
+                cartPage.shouldHaveProductInCart(String.valueOf(variant.productId()), selection.productTitle(), 1)
+                        .shouldHaveVariantTotal(variant.id(), expectedPrice);
+            }
         }
     }
 }
