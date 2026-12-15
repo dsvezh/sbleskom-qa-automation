@@ -18,7 +18,6 @@ import ru.sbleskom.web.helpers.SessionHelper;
 import ru.sbleskom.web.pages.CartPage;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 import static io.qameta.allure.Allure.step;
 import static io.qameta.allure.SeverityLevel.CRITICAL;
@@ -59,10 +58,10 @@ public class CartPageTest extends TestBase {
     @Owner("d.svezhov")
     @Severity(CRITICAL)
     void cartShouldDisplayMultipleProducts() {
-        List<AvailableVariant> selections = selectTwoProducts();
+        AvailableVariant[] selections = selectTwoProducts();
 
         try (CartFixture fixture = new CartFixture(api.cart)) {
-            prepareCart(1, selections.get(0), selections.get(1));
+            prepareCart(1, selections);
             cartPage.openCartPage();
             checkCartProducts(selections);
         }
@@ -150,14 +149,14 @@ public class CartPageTest extends TestBase {
     @Owner("d.svezhov")
     @Severity(CRITICAL)
     void remainingProductShouldStayAfterDeletion() {
-        List<AvailableVariant> selections = selectTwoProducts();
-        ProductVariantModel removed = selections.get(0).variant();
-        AvailableVariant remaining = selections.get(1);
+        AvailableVariant[] selections = selectTwoProducts();
+        ProductVariantModel removed = selections[0].variant();
+        AvailableVariant remaining = selections[1];
         ProductVariantModel variant = remaining.variant();
         String expectedTotal = formatPrice(variant.price());
 
         try (CartFixture fixture = new CartFixture(api.cart)) {
-            prepareCart(1, selections.get(0), remaining);
+            prepareCart(1, selections);
             cartPage.openCartPage();
             checkCartProducts(selections);
             cartPage.shouldHaveCartTotal(formatPrice(removed.price().add(variant.price())));
@@ -177,11 +176,11 @@ public class CartPageTest extends TestBase {
     @Owner("d.svezhov")
     @Severity(CRITICAL)
     void cartShouldPreserveProductsAfterPageRefresh() {
-        List<AvailableVariant> selections = selectTwoProducts();
-        String expectedTotal = formatPrice(selections.get(0).variant().price().add(selections.get(1).variant().price()));
+        AvailableVariant[] selections = selectTwoProducts();
+        String expectedTotal = formatPrice(selections[0].variant().price().add(selections[1].variant().price()));
 
         try (CartFixture fixture = new CartFixture(api.cart)) {
-            prepareCart(1, selections.get(0), selections.get(1));
+            prepareCart(1, selections);
             cartPage.openCartPage();
             checkCartProducts(selections);
             cartPage.shouldHaveCartTotal(expectedTotal);
@@ -198,12 +197,12 @@ public class CartPageTest extends TestBase {
                         item -> item.quantity() >= minimumQuantity && item.price().signum() > 0));
     }
 
-    private List<AvailableVariant> selectTwoProducts() {
+    private AvailableVariant[] selectTwoProducts() {
         return step("Подобрать два разных товара в наличии", () -> {
             var first = selectProduct(1);
             var second = products.findAvailableVariant("all",
                     item -> item.productId() != first.variant().productId() && item.price().signum() > 0);
-            return List.of(first, second);
+            return new AvailableVariant[]{first, second};
         });
     }
 
@@ -214,8 +213,8 @@ public class CartPageTest extends TestBase {
         step("Передать гостевую сессию в браузер", () -> SessionHelper.transferToBrowser(api.cart.cookies));
     }
 
-    private void checkCartProducts(List<AvailableVariant> selections) {
-        cartPage.shouldHaveCartOpened("Корзина").shouldHavePaidItemCount(2);
+    private void checkCartProducts(AvailableVariant... selections) {
+        cartPage.shouldHaveCartOpened("Корзина").shouldHavePaidItemCount(selections.length);
         for (var selection : selections) {
             ProductVariantModel variant = selection.variant();
             cartPage.shouldHaveProductInCart(String.valueOf(variant.productId()), selection.productTitle(), 1)
