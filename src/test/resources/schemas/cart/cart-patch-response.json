@@ -8,6 +8,7 @@
   ],
   "properties": {
     "currency_code": {"type": "string"},
+    "dependencies_version": {"type": "null"},
     "discount_description": {"type": "null"},
     "discounts": {"type": "array", "maxItems": 0},
     "errors": {"type": "array", "maxItems": 0},
@@ -16,6 +17,7 @@
       "items": {"$ref": "#/definitions/cartItem"}
     },
     "items_count": {"type": "integer"},
+    "order_version": {"type": "string"},
     "sber_bnpl_dates": {"type": "array", "items": {"type": "string"}},
     "sber_bnpl_prices": {"type": "array", "items": {"type": "number"}},
     "status": {"type": "string", "enum": ["ok"]},
